@@ -1,0 +1,12 @@
+**/node_modules
+**/bin
+**/obj
+**/.nuxt
+**/.output
+**/dist
+**/coverage
+**/TestResults
+.git
+.env
+.env.*
+!deploy/env.example

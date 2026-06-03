@@ -1,0 +1,23 @@
+{
+  "name": "@zane/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host 0.0.0.0 --port 3000",
+    "build": "nuxt build",
+    "preview": "nuxt preview --host 0.0.0.0 --port 3000",
+    "typecheck": "nuxt prepare && nuxt typecheck",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^10.0.0",
+    "@nuxtjs/tailwindcss": "^6.12.2",
+    "nuxt": "^4.0.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,90 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Zane.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=zane_site;Username=zane;Password=zane_dev_password
+      ConnectionStrings__Hangfire: Host=postgres;Port=5432;Database=zane_site;Username=zane;Password=zane_dev_password
+      Admin__Email: admin@example.com
+      Admin__Nickname: admin
+      Admin__InitialPassword: StrongPassword123!
+      Site__PublicBaseUrl: http://localhost:8080/home
+    depends_on:
+      - postgres
+    volumes:
+      - api_media_data:/app/App_Data/media
+    ports:
+      - "5080:8080"
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      NUXT_API_PROXY_BASE: http://api:8080/api
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  admin:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+    ports:
+      - "3001:80"
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: zane_site
+      POSTGRES_USER: zane
+      POSTGRES_PASSWORD: zane_dev_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.10
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: zane_dev_meili_key
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: zane
+      MINIO_ROOT_PASSWORD: zane_dev_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  caddy:
+    image: caddy:2.8-alpine
+    environment:
+      SITE_DOMAIN: :80
+      ACME_EMAIL: admin@example.com
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api
+      - web
+      - admin
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:
+  meili_data:
+  minio_data:
+  api_media_data:

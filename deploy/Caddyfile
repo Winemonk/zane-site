@@ -1,0 +1,26 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	redir / /home 301
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /media/* {
+		reverse_proxy api:8080
+	}
+
+	handle /home* {
+		reverse_proxy web:3000
+	}
+
+	handle /admin* {
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy admin:80
+	}
+
+	respond "Not Found" 404
+}
