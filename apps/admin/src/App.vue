@@ -115,6 +115,14 @@ type Post = {
   updatedAt: string;
 };
 
+type PostImportResult = {
+  fileName: string;
+  success: boolean;
+  post?: Post | null;
+  code?: string | null;
+  message?: string | null;
+};
+
 type MediaAsset = {
   id: string;
   fileName: string;
@@ -365,6 +373,9 @@ const cleanupLoading = ref(false);
 const loading = ref(false);
 const skipNextLoadAll = ref(false);
 const selectedFiles = ref<File[]>([]);
+const postImportInput = ref<HTMLInputElement | null>(null);
+const postImportResults = ref<PostImportResult[]>([]);
+const importingPosts = ref(false);
 const selectedMediaIds = ref<string[]>([]);
 const selectedCommentIds = ref<string[]>([]);
 const replaceMediaInput = ref<HTMLInputElement | null>(null);
@@ -1385,6 +1396,44 @@ async function savePost() {
   await loadAll();
 }
 
+function startPostImport() {
+  if (postImportInput.value) {
+    postImportInput.value.value = "";
+    postImportInput.value.click();
+  }
+}
+
+async function handlePostImport(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const files = Array.from(target.files ?? []);
+  if (files.length === 0) {
+    return;
+  }
+
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file));
+
+  importingPosts.value = true;
+  try {
+    const result = await api<{ items: PostImportResult[] }>("/api/v1/admin/posts/import/markdown/batch", {
+      method: "POST",
+      body: form
+    });
+    postImportResults.value = result.items;
+    const successCount = result.items.filter((item) => item.success).length;
+    const failureCount = result.items.length - successCount;
+    if (failureCount > 0) {
+      ElMessage.warning(`已导入 ${successCount} 篇，${failureCount} 个文件失败`);
+    } else {
+      ElMessage.success(`已导入 ${successCount} 篇草稿`);
+    }
+    await loadAll();
+  } finally {
+    importingPosts.value = false;
+    target.value = "";
+  }
+}
+
 function editPost(post: Post) {
   editingPostId.value = post.id;
   Object.assign(postForm, {
@@ -2228,6 +2277,8 @@ onMounted(loadAll);
           <div class="panel-title">
             <h2>文章列表</h2>
             <div class="header-actions">
+              <input ref="postImportInput" accept=".md,.markdown,.zip,text/markdown,application/zip" class="sr-only-input" multiple type="file" @change="handlePostImport" />
+              <el-button :loading="importingPosts" @click="startPostImport">批量导入 Markdown/ZIP</el-button>
               <el-button :disabled="selectedPostCount === 0" @click="batchDraft">批量设草稿</el-button>
               <el-button :disabled="selectedPostCount === 0" type="primary" @click="batchPublish">批量发布</el-button>
               <el-button :disabled="selectedPostCount === 0" type="danger" @click="batchDeletePosts">批量删除</el-button>
@@ -2252,6 +2303,20 @@ onMounted(loadAll);
             <el-button type="primary" @click="loadAll">筛选</el-button>
             <el-button @click="resetPostFilters">重置</el-button>
           </div>
+          <el-table v-if="postImportResults.length > 0" :data="postImportResults" border class="mb-4">
+            <el-table-column prop="fileName" label="导入文件" min-width="180" />
+            <el-table-column label="结果" width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.success ? 'success' : 'danger'">{{ row.success ? "成功" : "失败" }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="文章/原因" min-width="220">
+              <template #default="{ row }">
+                <span v-if="row.success">{{ row.post?.title }} / {{ row.post?.slug }}</span>
+                <span v-else>{{ row.code }}：{{ row.message }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
           <el-table :data="posts" border :row-class-name="postReferenceRowClass" @selection-change="handlePostSelection">
             <el-table-column type="selection" width="48" />
             <el-table-column prop="title" label="标题" min-width="180" />

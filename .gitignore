@@ -9,6 +9,10 @@ TestResults/
 .env
 .env.*
 !.env.example
+!deploy/.env.production.example
+deploy/.env.production
+deploy/backups/
+apps/api/Zane.Api/App_Data/media/
 *.user
 *.suo
 *.log
